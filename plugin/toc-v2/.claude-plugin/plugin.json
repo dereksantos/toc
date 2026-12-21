@@ -1,0 +1,5 @@
+{
+  "name": "toc",
+  "version": "0.2.0",
+  "description": "Keeps a table of contents of the session that survives compaction; earlier sections can be retrieved in full detail from the transcript."
+}
