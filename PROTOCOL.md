@@ -190,4 +190,19 @@ answering" instruction but without the toc index. It tests whether any v2 gain c
 index itself or only from the instruction.
 
 ## Deviations
-Dev experiments record deviations in their `exp.json` (`deviations`). The test split has none yet.
+Dev experiments record deviations in their `exp.json` (`deviations`).
+
+Added 2026-12-25, after both test runs finished. Nothing above this section was changed after the freeze.
+- **Scoring of failed units.** The harness's report first left out questions with no answer because a unit
+  had failed, instead of counting them as wrong (see *Exclusions*). This affected one question per memory
+  condition in each arm. `harness report` now follows the protocol. The change to `toc − stock` was at most
+  0.2 points in either arm.
+- **Isolation.** The audit flagged tool calls outside the unit's own workspace: 5 `stock` and 7 `toc@v2`
+  questions in the prompted arm, 105 and 20 in the unprompted arm. Reads outside the workspace were
+  logged but not blocked. `harness report --drop-flagged` gives the repeated analysis without them.
+- **Judge prompt.** The Mem0 `ACCURACY_PROMPT` copy has trailing spaces removed from four lines. The wording
+  is unchanged, and it is not used for LongMemEval.
+- **Not yet run:** H2 (LoCoMo), the non-Anthropic re-judge and the `stock+nudge` ablation.
+- **Repository history.** Before publication, the commit that froze this protocol was rewritten to leave out
+  private research notes and a machine name in a code comment. The protocol text and every file listed under
+  *Frozen configuration* are unchanged, which the hashes there confirm.

@@ -5,3 +5,7 @@ data/
 bench/runs/
 .DS_Store
 .claude/settings.local.json
+.toc/
+/.git-notes/
+/research_notes/
+/reports/
