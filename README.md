@@ -76,18 +76,30 @@ Claude Haiku 5.5 (Claude Code 2.1.333). Claude Sonnet 5.5 graded each answer thr
 
 Both differences have p = 0.0001, below the thresholds set in the protocol.
 
+**A judge from another company agrees.** GPT-4o (`gpt-4o-2024-08-06`) re-graded the same saved answers, three
+times each. This was the secondary check planned in the protocol; the Claude grades above remain the primary
+result.
+
+| Accuracy, graded by GPT-4o | Stock | Stock + toc v2 | Difference (95% CI) | Judges disagreed on |
+|---|---|---|---|---|
+| **Prompted** | 66.3% | 80.5% | **+14.2 points** (7.7 to 20.8) | 44 of 798 answers (5.5%) |
+| **Unprompted** | 27.7% | 61.8% | **+34.2 points** (26.0 to 42.0) | 20 of 798 answers (2.5%) |
+
+Both differences have p = 0.0001. When the judges disagreed, GPT-4o was usually the more lenient one. The
+disagreement counts cover all four conditions.
+
 Read these with the following in mind:
 
 - **Failed runs count as wrong.** One question per condition failed in each arm.
 - **Some runs looked outside their own workspace.** The audit flagged 5 stock and 7 toc questions in the
   prompted arm, and 105 stock and 20 toc questions in the unprompted arm. In the unprompted arm, stock
   often searched Claude Code's shared transcript folder. With flagged runs removed, the differences are
-  +17.0 points (188 questions) and +45.1 points (88 questions).
+  +17.0 points (188 questions) and +45.1 points (88 questions), or +15.1 and +43.2 when graded by GPT-4o.
 - **Full history still wins when Claude isn't told to remember,** by 27.5 points over toc.
 - **toc used more:** about 5% more notional API cost than stock in the prompted arm, and 34% more in the
   unprompted arm.
-- **The judge is from the same model family as the model tested.** The planned check with a non-Anthropic
-  judge has not been run, and neither has the secondary LoCoMo test.
+- **No person has checked the grades.** Both judges are AI models.
+- **The secondary LoCoMo test has not been run.**
 - **An early LoCoMo run showed no clear gain.** On the two development conversations (302 questions, prompted
   arm), toc v2 scored 81.5% and stock 80.2%. That is too few conversations to conclude anything either way.
 - This is one model, one run per question, and one benchmark of conversations, not coding work.
@@ -122,6 +134,10 @@ python3 -m harness run --exp my-run --bench longmemeval --split test --subset te
 python3 -m harness report --exp my-run
 python3 -m harness report --exp my-run --drop-flagged   # leave out runs flagged by the audit
 python3 -m harness audit  --exp my-run
+
+# optional: re-grade the saved answers with GPT-4o through OpenRouter (reads the key from OAI_COMPAT_API_KEY)
+python3 -m harness xjudge --exp my-run --runs 3 \
+  --judge "oai-compat:openai/gpt-4o-2024-08-06@https://openrouter.ai/api/v1"
 ```
 
 Results are saved in `~/toc-bench/<name>/`, so an interrupted run picks up where it stopped. Workspaces go
