@@ -3,7 +3,7 @@
   python3 -m harness run    --exp NAME --bench locomo --split dev --conditions floor,fullctx,stock,toc \
                             --reps 1 --model claude-haiku-5-5 --judge-model claude-sonnet-5-5 [--max-episodes N]
   python3 -m harness judge  --exp NAME          # (run does this too)
-  python3 -m harness report --exp NAME [--a toc --b stock]
+  python3 -m harness report --exp NAME [--a toc --b stock] [--drop-flagged]
   python3 -m harness audit  --exp NAME
   python3 -m harness xjudge --exp NAME --judge openai:gpt-4o-mini --runs 3   # extra judges, no re-running
 
@@ -16,6 +16,7 @@ import collections
 import hashlib
 import json
 import pathlib
+import re
 import sys
 import time
 
@@ -145,13 +146,51 @@ def cmd_judge(a):
     pipeline.judge_all(exp, exp.episodes())
 
 
+def _failed_units(exp):
+    """{(cond, rep, qid): (episode, category)} for questions with no answer because an ingest or answer
+    unit still fails after the harness's retries. PROTOCOL.md, Exclusions: these count as wrong."""
+    eps = {e["id"]: e for e in exp.episodes()}
+    out = {}
+    for key, kind, st, _ in exp.ledger.rows():
+        if st != "failed" or kind not in ("ingest", "answer"):
+            continue
+        cond, rep, rest = key.split("/", 2)
+        ep_id, unit = rest.split(f"/{kind}/", 1)
+        for q in eps[ep_id]["questions"] if ep_id in eps else []:
+            if kind == "ingest" or q["qid"] == unit:
+                out[(cond, int(rep[1:]), q["qid"])] = (ep_id, q["category"])
+    return out
+
+
+def _drop_flagged(exp, scores):
+    """Remove every (condition, rep, episode) in which any tool call was flagged by the audit."""
+    bad = set()
+    for f in pipeline.audit(exp):
+        cond, rep, rest = f["key"].split("/", 2)
+        bad.add((cond, int(rep[1:]), re.split(r"/(?:ingest|answer)/", rest, maxsplit=1)[0]))
+    ep_of = {q["qid"]: e["id"] for e in exp.episodes() for q in e["questions"]}
+    kept = {k: v for k, v in scores.items() if (k[0], k[1], ep_of.get(k[2])) not in bad}
+    print(f"\n--drop-flagged: removed {len(scores) - len(kept)} of {len(scores)} scored answers "
+          f"{dict(collections.Counter(k[0] for k in scores if k not in kept))}")
+    return kept
+
+
 def cmd_report(a, exp=None):
     exp = exp or Exp(a, create=False)
     all_scores = {}
+    failed = _failed_units(exp)
+    if failed:
+        print(f"\n{len(failed)} answers missing after failed units, scored as wrong: "
+              + ", ".join(f"{c}/r{r}/{q}" for c, r, q in sorted(failed)))
     for jn in stats.judges(exp.ledger):
         scores, meta = stats.collect(exp.ledger, jn)
         if not scores:
             continue
+        for k, m in failed.items():
+            scores.setdefault(k, 0.0)
+            meta.setdefault(k[2], m)
+        if getattr(a, "drop_flagged", False):
+            scores = _drop_flagged(exp, scores)
         all_scores[jn] = scores
         label = f"{exp.judge_model} x{exp.judge_runs}" if jn == stats.PRIMARY else jn
         _report_one(a, exp, scores, meta, label)
@@ -280,6 +319,8 @@ def main():
         if name in ("report", "xjudge"):
             p.add_argument("--a")
             p.add_argument("--b")
+            p.add_argument("--drop-flagged", action="store_true",
+                           help="sensitivity analysis: leave out units with audit flags (see PROTOCOL.md, Exclusions)")
     a = ap.parse_args()
     {"run": cmd_run, "judge": cmd_judge, "xjudge": cmd_xjudge, "report": cmd_report, "audit": cmd_audit}[a.cmd](a)
 
