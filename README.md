@@ -7,7 +7,7 @@ relying on a summary.
 
 The current version is **v2**, in `plugin/toc-v2/`. It tells Claude to search the original messages
 before answering, and it ranks search results by section. Version 1, in `plugin/toc/`, is kept because
-the benchmark in `bench/` uses it.
+the evaluation's earlier development runs used it.
 
 ## Install
 
@@ -17,10 +17,16 @@ no other dependencies.
 ```bash
 git clone https://github.com/dereksantos/toc.git
 cd /path/to/your/project
-claude --plugin-dir /path/to/toc/plugin/toc-v2
+claude --plugin-dir /path/to/toc/plugin/toc-v2 \
+  "--allowedTools=Bash(python3 /path/to/toc/plugin/toc-v2/bin/toc.py *)"
 ```
 
-`--plugin-dir` loads the plugin for that session only, so pass it each time you want toc on.
+Use the full path to the folder, with no spaces in it. `--plugin-dir` loads the plugin for that session only,
+so pass it each time you want toc on.
+
+**Don't skip `--allowedTools`.** It lets Claude run toc's script without asking. Without it, Claude Code asks you
+to approve each toc command. In unattended runs (`claude -p`) the commands are refused, so nothing useful is
+logged or found.
 
 ### Add `.toc/` to your `.gitignore`
 
@@ -82,6 +88,8 @@ Read these with the following in mind:
   unprompted arm.
 - **The judge is from the same model family as the model tested.** The planned check with a non-Anthropic
   judge has not been run, and neither has the secondary LoCoMo test.
+- **An early LoCoMo run showed no clear gain.** On the two development conversations (302 questions, prompted
+  arm), toc v2 scored 81.5% and stock 80.2%. That is too few conversations to conclude anything either way.
 - This is one model, one run per question, and one benchmark of conversations, not coding work.
 
 ## Reproduce the evaluation
@@ -121,7 +129,7 @@ in `~/ccws/`. For a small trial, use `--split dev --max-episodes 1`.
 
 ## Compaction benchmark
 
-`bench/` is a smaller, separate test, and it uses **version 1**. It runs a scripted five-phase session on a
+`bench/` is a smaller, separate test of a coding session. It uses v2 unless you pass `--plugin toc` (v1). It runs a scripted five-phase session on a
 toy repo, where key details appear only in long pasted documents and logs. Phase 4 asks for code that
 depends on them, graded by 9 hidden tests. Phase 5 is a six-question recall quiz.
 
@@ -137,7 +145,24 @@ python3 bench/run.py --model haiku --reps 1
 python3 bench/run.py --summarize bench/runs/<stamp>
 ```
 
-It has one made-up scenario, compacts at fixed points and grades the quiz by keyword.
+Results on 2026-12-25 with v2, Claude Haiku 5.5 and three runs per condition:
+
+| Condition | Coding tests (of 9) | Recall quiz (of 6) | Notional cost per run |
+|---|---|---|---|
+| `nocompact` | 9, 9, 9 | 6, 6, 6 | $0.06 |
+| `compact` | 9, 9, 9 | 3, 6, 6 | $0.14 |
+| `compact_toc` | 9, 9, 9 | 6, 6, 6 | $0.15 |
+
+**This does not show that toc helps with coding.** Every run passed every coding test, so the test is too easy to
+tell the conditions apart, and the quiz difference comes from a single run. Claude also read its own saved
+transcripts without toc, mostly in the `compact` runs. The test has one made-up scenario, compacts at fixed points
+and grades the quiz by keyword.
+
+## Tests
+
+```bash
+python3 -m unittest discover tests     # both plugin versions, no model calls
+```
 
 ## Licence
 
