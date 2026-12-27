@@ -1,4 +1,4 @@
-"""Tests for the toc plugin script, both versions. No model calls.
+"""Tests for the toc plugin script. No model calls.
 
   python3 -m unittest discover tests
 """
@@ -10,16 +10,14 @@ import sys
 import tempfile
 import unittest
 
-PLUGINS = pathlib.Path(__file__).resolve().parent.parent / "plugin"
+TOC = pathlib.Path(__file__).resolve().parent.parent / "plugin" / "toc" / "bin" / "toc.py"
 
 
 def record(role, content, **extra):
     return json.dumps({"type": role, "message": {"content": content}, **extra}) + "\n"
 
 
-class Base:
-    version = None
-
+class TocTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -29,7 +27,7 @@ class Base:
                                    + record("assistant", [{"type": "text", "text": "Noted."}]))
 
     def toc(self, *args, stdin="", code=0, **env):
-        p = subprocess.run([sys.executable, str(PLUGINS / self.version / "bin" / "toc.py"), *args], input=stdin,
+        p = subprocess.run([sys.executable, str(TOC), *args], input=stdin,
                            cwd=self.dir, text=True, capture_output=True, env={**os.environ, **env})
         self.assertEqual(p.returncode, code, p.stdout + p.stderr)
         return p.stdout + p.stderr
@@ -103,14 +101,6 @@ class Base:
         self.toc("add", "Retry", "limit 7")
         self.transcript.unlink()
         self.assertIn("empty", self.toc("get", "1"))
-
-
-class V1(Base, unittest.TestCase):
-    version = "toc"
-
-
-class V2(Base, unittest.TestCase):
-    version = "toc-v2"
 
     def test_grep_terms_rank_sections_by_matches(self):
         self.hook()

@@ -5,9 +5,8 @@ entry points at the original messages, which Claude Code keeps on disk after com
 session ends. When Claude later needs an exact detail, it looks up the original wording instead of
 relying on a summary.
 
-The current version is **v2**, in `plugin/toc-v2/`. It tells Claude to search the original messages
-before answering, and it ranks search results by section. Version 1, in `plugin/toc/`, is kept because
-the evaluation's earlier development runs used it.
+The plugin is in `plugin/toc/`. Earlier versions, and the exact copy used in the evaluation, are kept in
+[`history/`](history/README.md).
 
 ## Install
 
@@ -17,8 +16,8 @@ no other dependencies.
 ```bash
 git clone https://github.com/dereksantos/toc.git
 cd /path/to/your/project
-claude --plugin-dir /path/to/toc/plugin/toc-v2 \
-  "--allowedTools=Bash(python3 /path/to/toc/plugin/toc-v2/bin/toc.py *)"
+claude --plugin-dir /path/to/toc/plugin/toc \
+  "--allowedTools=Bash(python3 /path/to/toc/plugin/toc/bin/toc.py *)"
 ```
 
 Use the full path to the folder, with no spaces in it. `--plugin-dir` loads the plugin for that session only,
@@ -43,7 +42,7 @@ affected.
 ## How it works
 
 ```
-plugin/toc-v2/
+plugin/toc/
   .claude-plugin/plugin.json
   hooks/hooks.json        SessionStart: record the transcript path, give Claude the instructions and the contents
                           PreCompact:   log anything not yet logged as a section
@@ -66,10 +65,11 @@ point to it can no longer be retrieved.
 ## Results
 
 [PROTOCOL.md](PROTOCOL.md) fixed the evaluation before any test run. It compares stock Claude Code, with
-its built-in memory on, against the same setup plus toc v2, on 200 LongMemEval_S questions. The model was
-Claude Haiku 5.5 (Claude Code 2.1.333). Claude Sonnet 5.5 graded each answer three times.
+its built-in memory on, against the same setup plus toc, on 200 LongMemEval_S questions. The model was
+Claude Haiku 5.5 (Claude Code 2.1.333). Claude Sonnet 5.5 graded each answer three times. The protocol calls
+the version tested `toc@v2`; the current plugin is the same code, with only a comment changed.
 
-| Accuracy | Stock | Stock + toc v2 | Difference (95% CI) | Full history in the prompt | No memory |
+| Accuracy | Stock | Stock + toc | Difference (95% CI) | Full history in the prompt | No memory |
 |---|---|---|---|---|---|
 | **Prompted:** told to save what it will need | 61.3% | 77.8% | **+16.5 points** (10.0 to 23.2) | 74.5% | 7.5% |
 | **Unprompted:** conversations replayed with no mention of memory | 26.2% | 61.5% | **+35.3 points** (27.2 to 43.5) | 89.0% | 9.0% |
@@ -80,7 +80,7 @@ Both differences have p = 0.0001, below the thresholds set in the protocol.
 times each. This was the secondary check planned in the protocol; the Claude grades above remain the primary
 result.
 
-| Accuracy, graded by GPT-4o | Stock | Stock + toc v2 | Difference (95% CI) | Judges disagreed on |
+| Accuracy, graded by GPT-4o | Stock | Stock + toc | Difference (95% CI) | Judges disagreed on |
 |---|---|---|---|---|
 | **Prompted** | 66.3% | 80.5% | **+14.2 points** (7.7 to 20.8) | 44 of 798 answers (5.5%) |
 | **Unprompted** | 27.7% | 61.8% | **+34.2 points** (26.0 to 42.0) | 20 of 798 answers (2.5%) |
@@ -101,7 +101,7 @@ Read these with the following in mind:
 - **No person has checked the grades.** Both judges are AI models.
 - **The secondary LoCoMo test has not been run.**
 - **An early LoCoMo run showed no clear gain.** On the two development conversations (302 questions, prompted
-  arm), toc v2 scored 81.5% and stock 80.2%. That is too few conversations to conclude anything either way.
+  arm), toc scored 81.5% and stock 80.2%. That is too few conversations to conclude anything either way.
 - This is one model, one run per question, and one benchmark of conversations, not coding work.
 
 ## Reproduce the evaluation
@@ -130,7 +130,7 @@ curl -L -o data/locomo10.json \
 npm ci --prefix tools/claude-code      # the pinned Claude Code version
 
 python3 -m harness run --exp my-run --bench longmemeval --split test --subset test200 \
-  --arm prompted --conditions floor,fullctx,stock,toc@v2
+  --arm prompted --conditions floor,fullctx,stock,toc
 python3 -m harness report --exp my-run
 python3 -m harness report --exp my-run --drop-flagged   # leave out runs flagged by the audit
 python3 -m harness audit  --exp my-run
@@ -145,9 +145,9 @@ in `~/ccws/`. For a small trial, use `--split dev --max-episodes 1`.
 
 ## Compaction benchmark
 
-`bench/` is a smaller, separate test of a coding session. It uses v2 unless you pass `--plugin toc` (v1). It runs a scripted five-phase session on a
-toy repo, where key details appear only in long pasted documents and logs. Phase 4 asks for code that
-depends on them, graded by 9 hidden tests. Phase 5 is a six-question recall quiz.
+`bench/` is a smaller, separate test of a coding session. It runs a scripted
+five-phase session on a toy repo, where key details appear only in long pasted documents and logs. Phase 4 asks
+for code that depends on them, graded by 9 hidden tests. Phase 5 is a six-question recall quiz.
 
 | Condition | Compaction | toc |
 |---|---|---|
@@ -161,7 +161,7 @@ python3 bench/run.py --model haiku --reps 1
 python3 bench/run.py --summarize bench/runs/<stamp>
 ```
 
-Results on 2026-12-25 with v2, Claude Haiku 5.5 and three runs per condition:
+Results on 2026-12-25 with Claude Haiku 5.5 and three runs per condition:
 
 | Condition | Coding tests (of 9) | Recall quiz (of 6) | Notional cost per run |
 |---|---|---|---|
@@ -177,7 +177,7 @@ and grades the quiz by keyword.
 ## Tests
 
 ```bash
-python3 -m unittest discover tests     # both plugin versions, no model calls
+python3 -m unittest discover tests     # no model calls
 ```
 
 ## Licence

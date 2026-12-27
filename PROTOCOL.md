@@ -205,6 +205,9 @@ Added 2026-12-25, after both test runs finished. Nothing above this section was 
 - **Non-Anthropic re-judge:** run on 2026-12-25 with `gpt-4o-2024-08-06` through OpenRouter, 3 runs per answer,
   on every saved answer from both test runs. The number of runs was not fixed in advance. Results are in the README.
 - **Not yet run:** H2 (LoCoMo) and the `stock+nudge` ablation.
+- **Plugin folders renamed (2026-12-26).** `toc@v2` became the current plugin, `plugin/toc/`, with one comment
+  line changed. The exact frozen copies are now `history/toc-v2/` (treatment) and `history/toc-v1/` (then
+  `plugin/toc/`). The hashes above still match them.
 - **Repository history.** Before publication, the commit that froze this protocol was rewritten to leave out
   private research notes and a machine name in a code comment. The protocol text and every file listed under
   *Frozen configuration* are unchanged, which the hashes there confirm.

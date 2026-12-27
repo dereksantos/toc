@@ -179,32 +179,45 @@ def cmd_get(n, max_chars):
     print(render_records(e["transcript"], e["start"], e["line"], max_chars) or "(section is empty)")
 
 
-def cmd_grep(pattern):
-    d, idx = need_state()
+def cmd_grep(terms):
+    """Search all indexed originals. One arg = regex; several args = any of the terms (literal).
+    Sections are ranked by number of matching lines."""
+    if not terms:
+        sys.exit("usage: toc.py grep <regex> | <term> <term> ...")
+    pattern = terms[0] if len(terms) == 1 else "|".join(re.escape(t) for t in terms)
     rx = re.compile(pattern, re.I)
-    hits = 0
+    d, idx = need_state()
+    ranked = []
     for e in idx["entries"]:
         text = render_records(e["transcript"], e["start"], e["line"], 10**9)
-        for ln in text.splitlines():
-            if rx.search(ln):
-                print(f"§{e['n']}: {_clip(ln.strip(), 300)}")
-                hits += 1
-                if hits >= 40:
-                    print("… (more hits; narrow the pattern or `get` the section)")
-                    return
-    if not hits:
-        print("no matches in logged sections")
+        lines = text.splitlines()
+        hits = [ln.strip() for ln in lines if rx.search(ln)]
+        if hits:
+            first = next((ln.strip() for ln in lines if ln.strip()), "")
+            ranked.append((len(hits), e, first, hits))
+    if not ranked:
+        print("no matches in indexed originals")
+        return
+    ranked.sort(key=lambda x: (-x[0], x[1]["n"]))
+    for n_hits, e, first, hits in ranked[:8]:
+        print(f"§{e['n']} {e['title']} — {e['gist']}  ({n_hits} matching lines)")
+        print(f"    starts: {_clip(first, 160)}")
+        for h in hits[:4]:
+            print(f"    | {_clip(h, 260)}")
+    if len(ranked) > 8:
+        print(f"… {len(ranked) - 8} more sections match: " + ", ".join(f"§{x[1]['n']}" for x in ranked[8:30]))
+    print("→ `get <N>` the best sections and answer from the original wording.")
 
 
 LOG_RULE = f"""1. LOG: whenever you finish a distinct chunk of work, or the user gives you a substantial chunk of information (a pasted doc/log/transcript, a decision, a constraint), log it as one Bash call:
    {CMD} add "<short title>" "<one-line gist: key identifiers, names, numbers, dates, decisions>"
    Roughly one entry per user request (more if a request spans topics). Do it before your final reply of the turn. Don't mention it to the user unless asked.
 """
-RETRIEVE_RULE = f"""RETRIEVE: the table of contents below indexes earlier conversation, in this session and in previous sessions. Summaries and memory notes are lossy; the indexed originals are not. Before answering or acting on anything from an earlier section whose exact specifics (names, numbers, dates, wording, rationale) you do not have verbatim in context, fetch the original:
-   {CMD} get <N>        # full original messages of section N
-   {CMD} grep <regex>   # search all indexed sections
-   {CMD} list           # show the table of contents
-   Prefer fetching over guessing."""
+RETRIEVE_RULE = f"""RETRIEVE FIRST: your memory notes and any summaries are lossy pointers; the indexed original transcripts are the source of truth. Whenever a request depends on something from earlier conversation (a fact, name, number, date, preference, plan, or what someone said), do this BEFORE answering:
+   a. {CMD} grep <2-5 distinctive terms>   # searches all indexed originals (any term, case-insensitive), ranks sections by hits
+   b. {CMD} get <N>                         # read the best 1-3 sections in full
+   c. Answer from the original wording. Resolve relative times ("yesterday", "last week") against that section's session date. If sections disagree, the most recent session wins.
+   Answer from memory notes alone only if the search finds nothing. `{CMD} list` shows the table of contents."""
 
 
 def protocol(idx):
@@ -262,12 +275,12 @@ def main(argv):
     elif c == "list":
         print(render_toc(need_state()[1]), end="")
     elif c == "get":
-        mx = 12000
+        mx = 20000
         if "--max" in rest:
             i = rest.index("--max"); mx = int(rest[i + 1]); rest = rest[:i] + rest[i + 2:]
         cmd_get(rest[0] if rest else "tail", mx)
     elif c == "grep":
-        cmd_grep(" ".join(rest))
+        cmd_grep(rest)
     elif c == "hook":
         cmd_hook()
     elif c == "precompact":

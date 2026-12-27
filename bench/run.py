@@ -44,7 +44,7 @@ def claude(ws, args, prompt, model, sid, resume, toc, log):
            "--permission-mode", "dontAsk", "--allowedTools=" + ",".join(ALLOWED),
            "--max-budget-usd", str(args.turn_budget)]
     if toc:
-        cmd += ["--plugin-dir", str(ROOT / "plugin" / args.plugin)]
+        cmd += ["--plugin-dir", str(ROOT / "plugin" / "toc")]
     cmd += ["--resume", sid] if resume else ["--session-id", sid]
     env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
     t0 = time.time()
@@ -143,7 +143,7 @@ def one_run(args, outdir, cond, rep):
     quiz = grade_quiz(quiz_answer)
     ts = transcript_stats(sid)
     rec = {
-        "condition": cond, "rep": rep, "model": args.model, "plugin": args.plugin, "session_id": sid,
+        "condition": cond, "rep": rep, "model": args.model, "session_id": sid,
         "tests_passed": sum(tests.values()), "tests_total": len(scenario.HIDDEN_TESTS.split("def test_")) - 1,
         "tests": tests, "quiz_score": sum(quiz), "quiz_total": len(quiz), "quiz": quiz,
         "quiz_answer": quiz_answer,
@@ -192,7 +192,6 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="sonnet")
     ap.add_argument("--reps", type=int, default=1)
-    ap.add_argument("--plugin", choices=["toc", "toc-v2"], default="toc-v2", help="plugin version (toc is v1)")
     ap.add_argument("--jobs", type=int, default=3)
     ap.add_argument("--conditions", default="nocompact,compact,compact_toc")
     ap.add_argument("--seed", type=int, default=7)
