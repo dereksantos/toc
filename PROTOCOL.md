@@ -206,8 +206,7 @@ Added 2026-12-25, after both test runs finished. Nothing above this section was 
   on every saved answer from both test runs. The number of runs was not fixed in advance. Results are in
   `docs/EVALUATION.md`.
 - **Not yet run:** H2 (LoCoMo) and the `stock+nudge` ablation.
-- **Plugin folders renamed (2026-12-26).** `toc@v2` became the current plugin, `plugin/toc/`, with one comment
-  line changed. The exact frozen copies are now `history/toc-v2/` (treatment) and `history/toc-v1/` (then
+- **Plugin folders renamed (2026-12-26).** `toc@v2` became the current plugin, `plugin/toc/`, unchanged. The frozen copies are now `history/toc-v2/` (treatment) and `history/toc-v1/` (then
   `plugin/toc/`). The hashes above still match them.
 - **Repository history.** Before publication, the commit that froze this protocol was rewritten to leave out
   private research notes and a machine name in a code comment. The protocol text and every file listed under

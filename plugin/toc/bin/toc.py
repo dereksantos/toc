@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""toc — a table of contents over Claude Code sessions that survives compaction
+"""toc v2 (retrieval-first) — a table of contents over Claude Code sessions that survives compaction
 and spans sessions.
 
 Each entry records a span [start, line) of a session transcript (JSONL), which

@@ -6,7 +6,7 @@ that one, not these. Both folders are frozen, so the evaluation in [PROTOCOL.md]
 | Folder | Name in the evaluation | What it was |
 |---|---|---|
 | `toc-v1/` | `toc` | The first version. It logged sections and could fetch them, but left Claude to decide when to look. |
-| `toc-v2/` | `toc@v2` | The version tested. It became the current plugin, with only a comment changed. |
+| `toc-v2/` | `toc@v2` | The version tested. It is identical to the current plugin, `plugin/toc/`. |
 
 ## What changed from v1 to v2
 

@@ -10,7 +10,7 @@ either told to save what it would need (prompted) or not (unprompted).
 [PROTOCOL.md](../PROTOCOL.md) fixed the evaluation before any test run. It compares stock Claude Code, with
 its built-in memory on, against the same setup plus toc, on 200 LongMemEval_S questions. The model was
 Claude Haiku 5.5 (Claude Code 2.1.333). Claude Sonnet 5.5 graded each answer three times. The protocol calls
-the version tested `toc@v2`; the current plugin is the same code, with only a comment changed.
+the version tested `toc@v2`; the current plugin, `plugin/toc/`, is identical to it.
 
 | Accuracy | Stock | Stock + toc | Difference (95% CI) | Full history in the prompt | No memory |
 |---|---|---|---|---|---|
