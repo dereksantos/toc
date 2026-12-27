@@ -1,12 +1,32 @@
-# toc: a table of contents for Claude Code that survives compaction
+# toc
 
-toc is a Claude Code plugin. As you work, Claude logs a one-line entry for each chunk of work. Each
-entry points at the original messages, which Claude Code keeps on disk after compaction and after the
-session ends. When Claude later needs an exact detail, it looks up the original wording instead of
-relying on a summary.
+**Claude Code remembers more of what you told it.** Same 200 questions, with and without toc:
 
-The plugin is in `plugin/toc/`. Earlier versions, and the exact copy used in the evaluation, are kept in
-[`history/`](history/README.md).
+| | Claude Code | With toc | Gain |
+|---|---|---|---|
+| **Not told to remember** | 26.2% | **61.5%** | **+35.3 points** |
+| **Told to remember** | 61.3% | **77.8%** | **+16.5 points** |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/results-dark.svg">
+  <img src="docs/results-light.svg" alt="Questions about past conversations answered correctly. Told to remember: Claude Code 61.3%, with toc 77.8%, whole history in the prompt 74.5%. Not told to remember: Claude Code 26.2%, with toc 61.5%, whole history in the prompt 89.0%.">
+</picture>
+
+<sub>Claude Haiku 5.5 on LongMemEval, a public memory test. Graded by Claude; GPT-4o re-graded it and found similar
+gains (+34 and +14). [All numbers and limits](docs/EVALUATION.md) · [Test plan, fixed beforehand](PROTOCOL.md)</sub>
+
+## What it does
+
+Long conversations get squeezed into summaries, and details get lost. toc keeps a running list of what you covered,
+with each line linked to the original messages:
+
+```
+§1 Retry policy — ledger calls: 7 attempts, 250ms base delay, 8s cap
+§2 Warehouse bug — WH-17 mapped to sparks, should be reno
+§3 Rate limits — CUST-0093 is exempt
+```
+
+When Claude needs a detail, even in a new session, it finds the section and reads what was actually said.
 
 ## Install
 
@@ -20,12 +40,12 @@ claude --plugin-dir /path/to/toc/plugin/toc \
   "--allowedTools=Bash(python3 /path/to/toc/plugin/toc/bin/toc.py *)"
 ```
 
-Use the full path to the folder, with no spaces in it. `--plugin-dir` loads the plugin for that session only,
-so pass it each time you want toc on.
+- Use full paths with no spaces in them.
+- Run it this way each time you want toc on. It loads for that session only.
+- Keep the `--allowedTools` part. Without it, Claude asks you to approve every toc command, and unattended runs
+  (`claude -p`) can't use toc at all.
 
-**Don't skip `--allowedTools`.** It lets Claude run toc's script without asking. Without it, Claude Code asks you
-to approve each toc command. In unattended runs (`claude -p`) the commands are refused, so nothing useful is
-logged or found.
+Then just work as usual. Claude logs and looks things up by itself.
 
 ### Add `.toc/` to your `.gitignore`
 
@@ -39,146 +59,29 @@ echo '.toc/' >> .gitignore
 To remove toc's data from a project, delete its `.toc/` folder. Your Claude Code transcripts are not
 affected.
 
-## How it works
+## Look things up yourself
 
-```
-plugin/toc/
-  .claude-plugin/plugin.json
-  hooks/hooks.json        SessionStart: record the transcript path, give Claude the instructions and the contents
-                          PreCompact:   log anything not yet logged as a section
-  bin/toc.py              add | list | get | grep
-  skills/toc/SKILL.md
-```
-
-Claude runs these itself. You can also run them from your project folder:
+Claude does this on its own, but you can too. From your project folder, run
+`python3 /path/to/toc/plugin/toc/bin/toc.py` with one of these:
 
 | Command | What it does |
 |---|---|
-| `toc.py list` | Shows the table of contents |
-| `toc.py get <N>` | Prints the original messages of section N (`tail` for anything not yet logged) |
-| `toc.py grep <regex>` or `grep <term> <term> ...` | Searches the original messages and ranks sections by matches |
-| `toc.py add "<title>" "<gist>"` | Logs the section that just finished |
+| `list` | Shows the list |
+| `get 3` | Shows the original messages from section 3 |
+| `grep retry timeout` | Finds sections with any of these words, best matches first |
 
-Set `TOC_READONLY=1` to allow lookups only. If Claude Code deletes an old transcript, the sections that
-point to it can no longer be retrieved.
+If Claude Code deletes an old transcript, toc can no longer show its messages.
 
-## Results
+## Good to know
 
-[PROTOCOL.md](PROTOCOL.md) fixed the evaluation before any test run. It compares stock Claude Code, with
-its built-in memory on, against the same setup plus toc, on 200 LongMemEval_S questions. The model was
-Claude Haiku 5.5 (Claude Code 2.1.333). Claude Sonnet 5.5 graded each answer three times. The protocol calls
-the version tested `toc@v2`; the current plugin is the same code, with only a comment changed.
+- **Tested on conversations, not coding.** Our coding test was too easy to show a difference.
+- **One model, one set of questions.** A small early try on a second set showed no clear gain.
+- **The test wasn't perfectly sealed.** Some runs, mostly without toc, looked at files they shouldn't have. The gains
+  hold without them.
+- **It uses more:** about 5% more by API price when Claude was told to remember, and 34% more when it wasn't.
 
-| Accuracy | Stock | Stock + toc | Difference (95% CI) | Full history in the prompt | No memory |
-|---|---|---|---|---|---|
-| **Prompted:** told to save what it will need | 61.3% | 77.8% | **+16.5 points** (10.0 to 23.2) | 74.5% | 7.5% |
-| **Unprompted:** conversations replayed with no mention of memory | 26.2% | 61.5% | **+35.3 points** (27.2 to 43.5) | 89.0% | 9.0% |
-
-Both differences have p = 0.0001, below the thresholds set in the protocol.
-
-**A judge from another company agrees.** GPT-4o (`gpt-4o-2024-08-06`) re-graded the same saved answers, three
-times each. This was the secondary check planned in the protocol; the Claude grades above remain the primary
-result.
-
-| Accuracy, graded by GPT-4o | Stock | Stock + toc | Difference (95% CI) | Judges disagreed on |
-|---|---|---|---|---|
-| **Prompted** | 66.3% | 80.5% | **+14.2 points** (7.7 to 20.8) | 44 of 798 answers (5.5%) |
-| **Unprompted** | 27.7% | 61.8% | **+34.2 points** (26.0 to 42.0) | 20 of 798 answers (2.5%) |
-
-Both differences have p = 0.0001. When the judges disagreed, GPT-4o was usually the more lenient one. The
-disagreement counts cover all four conditions.
-
-Read these with the following in mind:
-
-- **Failed runs count as wrong.** One question per condition failed in each arm.
-- **Some runs looked outside their own workspace.** The audit flagged 5 stock and 7 toc questions in the
-  prompted arm, and 105 stock and 20 toc questions in the unprompted arm. In the unprompted arm, stock
-  often searched Claude Code's shared transcript folder. With flagged runs removed, the differences are
-  +17.0 points (188 questions) and +45.1 points (88 questions), or +15.1 and +43.2 when graded by GPT-4o.
-- **Full history still wins when Claude isn't told to remember,** by 27.5 points over toc.
-- **toc used more:** about 5% more notional API cost than stock in the prompted arm, and 34% more in the
-  unprompted arm.
-- **No person has checked the grades.** Both judges are AI models.
-- **The secondary LoCoMo test has not been run.**
-- **An early LoCoMo run showed no clear gain.** On the two development conversations (302 questions, prompted
-  arm), toc scored 81.5% and stock 80.2%. That is too few conversations to conclude anything either way.
-- This is one model, one run per question, and one benchmark of conversations, not coding work.
-
-## Reproduce the evaluation
-
-This uses a lot of model calls: about 9,500 Claude Code sessions per memory condition, per arm. It runs on
-your Claude Code login, not an API key.
-
-### Get the datasets
-
-They are not included here. Download them into `data/`; the harness checks their SHA-256 and refuses to
-run on a different file.
-
-```bash
-mkdir -p data
-# LongMemEval_S, cleaned (277 MB, MIT)
-curl -L -o data/longmemeval_s_cleaned.json \
-  https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned/resolve/98d7416c24c778c2fee6e6f3006e7a073259d48f/longmemeval_s_cleaned.json
-# LoCoMo (CC BY-NC 4.0: non-commercial use only)
-curl -L -o data/locomo10.json \
-  https://raw.githubusercontent.com/snap-research/locomo/3eb6f2c/data/locomo10.json
-```
-
-### Run it
-
-```bash
-npm ci --prefix tools/claude-code      # the pinned Claude Code version
-
-python3 -m harness run --exp my-run --bench longmemeval --split test --subset test200 \
-  --arm prompted --conditions floor,fullctx,stock,toc
-python3 -m harness report --exp my-run
-python3 -m harness report --exp my-run --drop-flagged   # leave out runs flagged by the audit
-python3 -m harness audit  --exp my-run
-
-# optional: re-grade the saved answers with GPT-4o through OpenRouter (reads the key from OAI_COMPAT_API_KEY)
-python3 -m harness xjudge --exp my-run --runs 3 \
-  --judge "oai-compat:openai/gpt-4o-2024-08-06@https://openrouter.ai/api/v1"
-```
-
-Results are saved in `~/toc-bench/<name>/`, so an interrupted run picks up where it stopped. Workspaces go
-in `~/ccws/`. For a small trial, use `--split dev --max-episodes 1`.
-
-## Compaction benchmark
-
-`bench/` is a smaller, separate test of a coding session. It runs a scripted
-five-phase session on a toy repo, where key details appear only in long pasted documents and logs. Phase 4 asks
-for code that depends on them, graded by 9 hidden tests. Phase 5 is a six-question recall quiz.
-
-| Condition | Compaction | toc |
-|---|---|---|
-| `nocompact` | none (upper bound) | off |
-| `compact` | `/compact` after phases 1–3 | off |
-| `compact_toc` | `/compact` after phases 1–3 | on |
-| `toc` | none (overhead check) | on |
-
-```bash
-python3 bench/run.py --model haiku --reps 1
-python3 bench/run.py --summarize bench/runs/<stamp>
-```
-
-Results on 2026-12-25 with Claude Haiku 5.5 and three runs per condition:
-
-| Condition | Coding tests (of 9) | Recall quiz (of 6) | Notional cost per run |
-|---|---|---|---|
-| `nocompact` | 9, 9, 9 | 6, 6, 6 | $0.06 |
-| `compact` | 9, 9, 9 | 3, 6, 6 | $0.14 |
-| `compact_toc` | 9, 9, 9 | 6, 6, 6 | $0.15 |
-
-**This does not show that toc helps with coding.** Every run passed every coding test, so the test is too easy to
-tell the conditions apart, and the quiz difference comes from a single run. Claude also read its own saved
-transcripts without toc, mostly in the `compact` runs. The test has one made-up scenario, compacts at fixed points
-and grades the quiz by keyword.
-
-## Tests
-
-```bash
-python3 -m unittest discover tests     # no model calls
-```
+[Evaluation details](docs/EVALUATION.md) · [Earlier versions](history/README.md) · Run the tests:
+`python3 -m unittest discover tests`
 
 ## Licence
 

@@ -12,4 +12,4 @@ toc is released under the MIT License (see [LICENSE](LICENSE)). Two sets of judg
 removed from four lines; the wording is unchanged.
 
 The benchmark datasets are not included in this repository. Each has its own licence; see the
-[README](README.md#get-the-datasets).
+[evaluation details](docs/EVALUATION.md#get-the-datasets).

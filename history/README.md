@@ -17,7 +17,7 @@ that one, not these. Both folders are frozen, so the evaluation in [PROTOCOL.md]
 
 On the small LoCoMo development set (302 questions from two conversations), stock Claude Code scored 80.2%, v1
 79.7% and v2 81.5%. Those differences are too small to mean anything. The main results, in the
-[README](../README.md#results), are for v2.
+[evaluation details](../docs/EVALUATION.md#results), are for v2.
 
 ## Repeat the evaluation with the frozen copy
 

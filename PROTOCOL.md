@@ -203,7 +203,8 @@ Added 2026-12-25, after both test runs finished. Nothing above this section was 
 - **Judge prompt.** The Mem0 `ACCURACY_PROMPT` copy has trailing spaces removed from four lines. The wording
   is unchanged, and it is not used for LongMemEval.
 - **Non-Anthropic re-judge:** run on 2026-12-25 with `gpt-4o-2024-08-06` through OpenRouter, 3 runs per answer,
-  on every saved answer from both test runs. The number of runs was not fixed in advance. Results are in the README.
+  on every saved answer from both test runs. The number of runs was not fixed in advance. Results are in
+  `docs/EVALUATION.md`.
 - **Not yet run:** H2 (LoCoMo) and the `stock+nudge` ablation.
 - **Plugin folders renamed (2026-12-26).** `toc@v2` became the current plugin, `plugin/toc/`, with one comment
   line changed. The exact frozen copies are now `history/toc-v2/` (treatment) and `history/toc-v1/` (then
